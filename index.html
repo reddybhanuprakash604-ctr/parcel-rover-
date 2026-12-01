@@ -1,0 +1,1406 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SDY ROVER — Telemetry Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #080a0f;
+      --bg-grad-1: rgba(56, 189, 248, 0.11);
+      --bg-grad-2: rgba(129, 140, 248, 0.1);
+      --surface: rgba(18, 22, 31, 0.78);
+      --surface-solid: #12161f;
+      --surface-soft: rgba(255, 255, 255, 0.035);
+      --surface-hover: rgba(255, 255, 255, 0.09);
+      --border: rgba(255, 255, 255, 0.08);
+      --border-hi: rgba(255, 255, 255, 0.16);
+      --text: #f8fafc;
+      --muted: #8b95a7;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --safe: #34d399;
+      --warn: #fbbf24;
+      --danger: #f43f5e;
+      --radar-bg: radial-gradient(circle at 50% 50%, rgba(24, 30, 43, 0.92) 0%, rgba(8, 10, 15, 0.96) 80%);
+      --code-bg: #080a0f;
+      --code-text: #cbd5e1;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.26);
+      --radius: 20px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    [data-theme="light"] {
+      --bg: #eef2f7;
+      --bg-grad-1: rgba(2, 132, 199, 0.1);
+      --bg-grad-2: rgba(99, 102, 241, 0.09);
+      --surface: rgba(255, 255, 255, 0.88);
+      --surface-solid: #ffffff;
+      --surface-soft: rgba(15, 23, 42, 0.035);
+      --surface-hover: rgba(15, 23, 42, 0.07);
+      --border: rgba(15, 23, 42, 0.1);
+      --border-hi: rgba(15, 23, 42, 0.2);
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --accent-2: #4f46e5;
+      --safe: #059669;
+      --warn: #d97706;
+      --danger: #e11d48;
+      --radar-bg: radial-gradient(circle at 50% 50%, #ffffff 0%, #e2e8f0 85%);
+      --code-bg: #f1f5f9;
+      --code-text: #1e293b;
+      --shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 12% 10%, var(--bg-grad-1), transparent 36%),
+        radial-gradient(circle at 88% 88%, var(--bg-grad-2), transparent 38%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 18px;
+      gap: 16px;
+      transition: background-color 0.3s var(--ease), color 0.3s var(--ease);
+    }
+
+    .mono { font-family: 'JetBrains Mono', monospace; }
+
+    /* Top Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      background: var(--surface);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 22px;
+      box-shadow: var(--shadow);
+      transition: background 0.3s var(--ease), border-color 0.3s var(--ease);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #38bdf8, #6366f1);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 14px;
+      color: #ffffff;
+      letter-spacing: 0.04em;
+      box-shadow: 0 6px 20px rgba(56, 189, 248, 0.28);
+    }
+
+    .brand-title {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      line-height: 1.1;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      transition: all 0.25s var(--ease);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--warn);
+      box-shadow: 0 0 10px var(--warn);
+      transition: all 0.25s var(--ease);
+    }
+
+    .status-chip.live {
+      color: var(--safe);
+      border-color: rgba(16, 185, 129, 0.4);
+      background: rgba(16, 185, 129, 0.1);
+    }
+
+    .status-chip.live .status-dot {
+      background: var(--safe);
+      box-shadow: 0 0 12px var(--safe);
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-hi);
+      background: var(--surface-soft);
+      color: var(--text);
+      padding: 9px 15px;
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: transform 0.15s var(--ease), background 0.2s var(--ease), border-color 0.2s var(--ease);
+    }
+
+    .btn:hover {
+      background: var(--surface-hover);
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .btn:active { transform: scale(0.97); }
+
+    .btn svg {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0ea5e9, #4f46e5);
+      border-color: transparent;
+      color: #ffffff;
+      font-weight: 700;
+      box-shadow: 0 6px 20px rgba(14, 165, 233, 0.25);
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+      border-color: transparent;
+    }
+
+    .btn-danger {
+      background: rgba(244, 63, 94, 0.14);
+      border-color: rgba(244, 63, 94, 0.55);
+      color: var(--danger);
+    }
+
+    /* Main 3-Column Layout */
+    .layout {
+      display: grid;
+      grid-template-columns: 330px 1fr 330px;
+      gap: 16px;
+      flex: 1;
+      align-items: stretch;
+    }
+
+    .col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      box-shadow: var(--shadow);
+      transition: background 0.3s var(--ease), border-color 0.3s var(--ease);
+    }
+
+    .card.grow { flex: 1; }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .card-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+
+    /* Drive Pad */
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      max-width: 260px;
+      width: 100%;
+      margin: 4px auto;
+    }
+
+    .d-btn {
+      aspect-ratio: 1 / 1;
+      border-radius: 16px;
+      border: 1px solid var(--border-hi);
+      background: var(--surface-soft);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      transition: transform 0.14s var(--ease), background 0.18s var(--ease), border-color 0.18s var(--ease), box-shadow 0.18s var(--ease);
+    }
+
+    .d-btn svg {
+      width: 22px;
+      height: 22px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .d-btn span {
+      font-size: 10px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .d-btn:hover {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.1);
+    }
+
+    .d-btn.active {
+      transform: scale(0.93);
+      border-color: var(--accent);
+      background: linear-gradient(135deg, #0ea5e9, #4f46e5);
+      color: #ffffff;
+      box-shadow: 0 0 22px rgba(14, 165, 233, 0.35);
+    }
+
+    .d-btn.active span { color: rgba(255, 255, 255, 0.9); }
+
+    .d-btn.stop {
+      border-color: rgba(244, 63, 94, 0.45);
+      background: rgba(244, 63, 94, 0.1);
+      color: var(--danger);
+    }
+
+    .d-btn.stop:hover, .d-btn.stop.active {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #ffffff;
+      box-shadow: 0 0 22px rgba(244, 63, 94, 0.4);
+    }
+
+    /* Smooth Speed Throttle */
+    .speed-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+
+    .speed-big {
+      font-size: 34px;
+      font-weight: 700;
+      line-height: 1;
+      color: var(--text);
+    }
+
+    .speed-bar-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--surface-hover);
+      overflow: hidden;
+    }
+
+    .speed-bar-fill {
+      height: 100%;
+      width: 69%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #10b981, #0ea5e9, #6366f1);
+      transition: width 0.2s var(--ease);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--border-hi);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid var(--accent);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+      transition: transform 0.15s var(--ease);
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+
+    .seg-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .seg-btn {
+      padding: 9px 6px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s var(--ease);
+    }
+
+    .seg-btn:hover, .seg-btn.active {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--text);
+    }
+
+    /* Center Radar */
+    .alert-banner {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(244, 63, 94, 0.14);
+      border: 1px solid rgba(244, 63, 94, 0.55);
+      color: var(--danger);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .alert-banner.show { display: flex; }
+
+    .radar-stage {
+      position: relative;
+      flex: 1;
+      min-height: 330px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: var(--radar-bg);
+      overflow: hidden;
+      transition: background 0.3s var(--ease);
+    }
+
+    #radarCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .sensor-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .s-tile {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 10px;
+      text-align: center;
+      transition: all 0.25s var(--ease);
+    }
+
+    .s-tile.safe { border-color: rgba(16, 185, 129, 0.4); }
+    .s-tile.warn { border-color: rgba(245, 158, 11, 0.5); }
+    .s-tile.danger {
+      border-color: rgba(244, 63, 94, 0.7);
+      background: rgba(244, 63, 94, 0.1);
+    }
+
+    .s-name { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; color: var(--muted); }
+    .s-dist { font-size: 21px; font-weight: 700; margin: 4px 0 2px; }
+    .s-state { font-size: 10px; font-weight: 700; letter-spacing: 0.06em; }
+
+    /* Auto-Stop Toggle */
+    .toggle-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+    }
+
+    .switch {
+      position: relative;
+      width: 46px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+
+    .switch input { opacity: 0; width: 0; height: 0; }
+
+    .slider-pill {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: var(--border-hi);
+      cursor: pointer;
+      transition: background 0.25s var(--ease);
+    }
+
+    .slider-pill::before {
+      content: "";
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      left: 3px;
+      top: 3px;
+      border-radius: 50%;
+      background: #ffffff;
+      transition: transform 0.25s var(--ease);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+    }
+
+    .switch input:checked + .slider-pill { background: var(--safe); }
+    .switch input:checked + .slider-pill::before { transform: translateX(20px); }
+
+    /* Simulation Controls */
+    .sim-drawer {
+      border-top: 1px dashed var(--border-hi);
+      padding-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sim-row {
+      display: grid;
+      grid-template-columns: 62px 1fr 46px;
+      align-items: center;
+      gap: 10px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* Servo Dial */
+    .servo-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .servo-svg { width: 100%; max-width: 220px; height: auto; }
+    #servoArc { transition: stroke-dashoffset 0.2s var(--ease); }
+    #servoNeedle { transition: transform 0.2s var(--ease); }
+
+    .servo-angle {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-top: -10px;
+    }
+
+    /* Overview Tiles */
+    .mini-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .mini-tile {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 12px;
+    }
+
+    .mini-k { font-size: 10px; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+    .mini-v { font-size: 13.5px; font-weight: 700; }
+
+    .kbd-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .kbd-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+    }
+
+    kbd {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text);
+      background: var(--surface-hover);
+      border: 1px solid var(--border-hi);
+      border-radius: 6px;
+      padding: 2px 6px;
+    }
+
+    /* Modal */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 6, 10, 0.72);
+      backdrop-filter: blur(8px);
+      display: none;
+      place-items: center;
+      padding: 16px;
+      z-index: 99;
+    }
+
+    .modal-bg.open { display: grid; }
+
+    .modal-box {
+      width: 100%;
+      max-width: 500px;
+      background: var(--surface-solid);
+      border: 1px solid var(--border-hi);
+      border-radius: var(--radius);
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    }
+
+    .code-box {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 11.5px;
+      line-height: 1.7;
+      color: var(--code-text);
+      user-select: text;
+      overflow-x: auto;
+    }
+
+    @media (max-width: 1100px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="brand">
+      <div class="brand-logo mono">SDY</div>
+      <div>
+        <div class="brand-title">SDY ROVER</div>
+        <div class="brand-sub mono">4WD BTS7960 · DUAL-FRONT + REAR SONAR · MG996R · 16×2 LCD</div>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <div id="connChip" class="status-chip mono">
+        <span class="status-dot"></span>
+        <span id="connText">SIMULATION</span>
+      </div>
+      <button class="btn" id="themeBtn" aria-label="Toggle Light/Dark Theme">
+        <svg id="themeIcon" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+        </svg>
+        <span id="themeLabel">Light</span>
+      </button>
+      <button class="btn" id="protoBtn">Protocol</button>
+      <button class="btn btn-primary" id="bleBtn">Connect Rover</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- LEFT: Drive & Speed -->
+    <section class="col">
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">Drive Control</span>
+          <span id="drivePill" class="pill mono">IDLE</span>
+        </div>
+
+        <div class="dpad">
+          <div></div>
+          <button class="d-btn" data-cmd="F" aria-label="Forward">
+            <svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+            <span class="mono">W / ↑</span>
+          </button>
+          <div></div>
+
+          <button class="d-btn" data-cmd="L" aria-label="Left">
+            <svg viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+            <span class="mono">A / ←</span>
+          </button>
+
+          <button class="d-btn stop" data-cmd="S" aria-label="Emergency Stop">
+            <svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+            <span class="mono">STOP</span>
+          </button>
+
+          <button class="d-btn" data-cmd="R" aria-label="Right">
+            <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            <span class="mono">D / →</span>
+          </button>
+
+          <div></div>
+          <button class="d-btn" data-cmd="B" aria-label="Reverse">
+            <svg viewBox="0 0 24 24"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
+            <span class="mono">S / ↓</span>
+          </button>
+          <div></div>
+        </div>
+      </div>
+
+      <div class="card grow">
+        <div class="card-head">
+          <span class="card-title">Motor Throttle</span>
+          <span id="speedPct" class="pill mono">69%</span>
+        </div>
+
+        <div class="speed-head">
+          <div>
+            <span id="pwmVal" class="speed-big mono">175</span>
+            <span class="mono" style="font-size: 11px; color: var(--muted);"> / 255 PWM</span>
+          </div>
+          <span class="mono" style="font-size: 11px; color: var(--muted);">[ / ]</span>
+        </div>
+
+        <div class="speed-bar-track">
+          <div class="speed-bar-fill" id="speedFill"></div>
+        </div>
+
+        <input type="range" id="speedSlider" min="0" max="255" value="175" />
+
+        <div class="seg-row">
+          <button class="seg-btn" data-speed="100">Eco</button>
+          <button class="seg-btn active" data-speed="175">Cruise</button>
+          <button class="seg-btn" data-speed="255">Express</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- CENTER: Smooth 60FPS Ultrasonic Radar -->
+    <section class="col">
+      <div class="card grow">
+        <div class="card-head">
+          <span class="card-title">Proximity Radar (2 Front · 1 Back)</span>
+          <span class="pill mono">HC-SR04 × 3</span>
+        </div>
+
+        <div id="alertBanner" class="alert-banner mono">
+          ⚠ OBSTACLE &lt; 20 CM — AUTO-STOP ENGAGED
+        </div>
+
+        <div class="radar-stage">
+          <canvas id="radarCanvas"></canvas>
+        </div>
+
+        <div class="sensor-grid">
+          <div class="s-tile safe" id="tileFL">
+            <div class="s-name">FRONT-LEFT</div>
+            <div class="s-dist mono" id="valFL">72 cm</div>
+            <div class="s-state mono" id="stFL" style="color: var(--safe);">CLEAR</div>
+          </div>
+          <div class="s-tile safe" id="tileFR">
+            <div class="s-name">FRONT-RIGHT</div>
+            <div class="s-dist mono" id="valFR">78 cm</div>
+            <div class="s-state mono" id="stFR" style="color: var(--safe);">CLEAR</div>
+          </div>
+          <div class="s-tile safe" id="tileBK">
+            <div class="s-name">BACK (REAR)</div>
+            <div class="s-dist mono" id="valBK">64 cm</div>
+            <div class="s-state mono" id="stBK" style="color: var(--safe);">CLEAR</div>
+          </div>
+        </div>
+
+        <div class="toggle-bar">
+          <div>
+            <div style="font-size: 13px; font-weight: 600;">Auto-Stop Safety (&lt; 20 cm)</div>
+            <div style="font-size: 11px; color: var(--muted);">Front-L/R blocks Forward · Back blocks Reverse</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="autoStopToggle" checked />
+            <span class="slider-pill"></span>
+          </label>
+        </div>
+
+        <!-- Simulation Sliders (auto-hides when BLE connects) -->
+        <div class="sim-drawer" id="simDrawer">
+          <div class="mono" style="font-size: 10px; color: var(--muted); letter-spacing: 0.08em;">SIMULATE SENSORS</div>
+          <div class="sim-row">
+            <span>Front-L</span>
+            <input type="range" id="simFL" min="5" max="150" value="72" />
+            <span class="mono" id="lblFL">72cm</span>
+          </div>
+          <div class="sim-row">
+            <span>Front-R</span>
+            <input type="range" id="simFR" min="5" max="150" value="78" />
+            <span class="mono" id="lblFR">78cm</span>
+          </div>
+          <div class="sim-row">
+            <span>Back</span>
+            <input type="range" id="simBK" min="5" max="150" value="64" />
+            <span class="mono" id="lblBK">64cm</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: MG996R Servo, Telemetry & Shortcuts -->
+    <section class="col">
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">MG996R Payload Bay</span>
+          <span id="bayPill" class="pill mono">LOCKED</span>
+        </div>
+
+        <div class="servo-wrap">
+          <svg class="servo-svg" viewBox="0 0 220 124" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="servoGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#0ea5e9" />
+                <stop offset="100%" stop-color="#6366f1" />
+              </linearGradient>
+            </defs>
+            <path id="servoTrack" d="M 24 108 A 86 86 0 0 1 196 108" fill="none" stroke="rgba(148,163,184,0.22)" stroke-width="13" stroke-linecap="round" />
+            <path id="servoArc" d="M 24 108 A 86 86 0 0 1 196 108" fill="none" stroke="url(#servoGrad)" stroke-width="13" stroke-linecap="round" stroke-dasharray="270.18" stroke-dashoffset="270.18" />
+            <g id="servoNeedle" transform="rotate(-90 110 108)">
+              <line id="needleLine" x1="110" y1="108" x2="110" y2="36" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" />
+              <circle cx="110" cy="108" r="6.5" fill="#0ea5e9" />
+            </g>
+            <text x="18" y="122" fill="#64748b" font-size="10" font-family="JetBrains Mono">0°</text>
+            <text x="102" y="16" fill="#64748b" font-size="10" font-family="JetBrains Mono">90°</text>
+            <text x="184" y="122" fill="#64748b" font-size="10" font-family="JetBrains Mono">180°</text>
+          </svg>
+          <div id="servoDeg" class="servo-angle mono">0°</div>
+        </div>
+
+        <input type="range" id="servoSlider" min="0" max="180" value="0" />
+
+        <div class="seg-row">
+          <button class="seg-btn active" data-servo="0">Lock 0°</button>
+          <button class="seg-btn" data-servo="90">Half 90°</button>
+          <button class="seg-btn" data-servo="180">Drop 180°</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">Live Telemetry</span>
+          <span class="pill mono">SYNCED</span>
+        </div>
+        <div class="mini-grid">
+          <div class="mini-tile">
+            <div class="mini-k">MOTION</div>
+            <div id="statMotion" class="mini-v mono">IDLE</div>
+          </div>
+          <div class="mini-tile">
+            <div class="mini-k">THROTTLE</div>
+            <div id="statPwm" class="mini-v mono">175 PWM</div>
+          </div>
+          <div class="mini-tile">
+            <div class="mini-k">MG996R BAY</div>
+            <div id="statHatch" class="mini-v mono">LOCKED</div>
+          </div>
+          <div class="mini-tile">
+            <div class="mini-k">MIN CLEARANCE</div>
+            <div id="statMin" class="mini-v mono" style="color: var(--safe);">64 cm</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card grow">
+        <div class="card-head">
+          <span class="card-title">Keyboard Shortcuts</span>
+          <span class="pill mono">ACTIVE</span>
+        </div>
+        <div class="kbd-grid">
+          <div class="kbd-item"><span>Drive</span><kbd>W A S D</kbd></div>
+          <div class="kbd-item"><span>E-Stop</span><kbd>SPACE</kbd></div>
+          <div class="kbd-item"><span>Speed ±</span><kbd>[ / ]</kbd></div>
+          <div class="kbd-item"><span>MG996R ±15°</span><kbd>Q / E</kbd></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- BLE Protocol Modal -->
+  <div class="modal-bg" id="protoModal">
+    <div class="modal-box">
+      <div class="card-head">
+        <span class="card-title" style="color: var(--text);">SDY ROVER — BLE NUS Protocol</span>
+        <button class="btn" id="closeModal" style="padding: 5px 11px;">Close</button>
+      </div>
+      <div class="code-box mono">
+        Service:   6e400001-b5a3-f393-e0a9-e50e24dcca9e<br/>
+        RX Write:  6e400002-b5a3-f393-e0a9-e50e24dcca9e<br/>
+        TX Notify: 6e400003-b5a3-f393-e0a9-e50e24dcca9e
+      </div>
+      <div class="code-box mono">
+        F / B / L / R / S → Drive &amp; Stop<br/>
+        V:0..255          → BTS7960 PWM Speed<br/>
+        G:0..180          → MG996R Servo Angle (Smooth Ramp)<br/>
+        A:1 / A:0         → Hardware Auto-Stop ON/OFF<br/>
+        U:FL,FR,BK        → Front-Left, Front-Right, Back (cm)
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const NUS_SERVICE = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+    const NUS_RX_CHAR = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
+    const NUS_TX_CHAR = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+
+    const state = {
+      theme: localStorage.getItem('sdy_theme') || 'dark',
+      connected: false,
+      device: null,
+      rxChar: null,
+      rxBuf: '',
+      drive: 'S',
+      speed: 175,
+      servo: 0,
+      autoStop: true,
+      target: { fl: 72, fr: 78, bk: 64 },
+      smooth: { fl: 72, fr: 78, bk: 64 },
+      sweep: 0,
+      treadOffset: 0
+    };
+
+    const enc = new TextEncoder();
+    const dec = new TextDecoder();
+
+    // --- Light / Dark Theme Toggle ---
+    const themeBtn = document.getElementById('themeBtn');
+    const themeIcon = document.getElementById('themeIcon');
+    const themeLabel = document.getElementById('themeLabel');
+
+    const SUN_SVG = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>';
+    const MOON_SVG = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+
+    function applyTheme(mode) {
+      state.theme = mode;
+      document.documentElement.setAttribute('data-theme', mode);
+      localStorage.setItem('sdy_theme', mode);
+      const isLight = mode === 'light';
+      themeIcon.innerHTML = isLight ? MOON_SVG : SUN_SVG;
+      themeLabel.textContent = isLight ? 'Dark' : 'Light';
+    }
+
+    themeBtn.addEventListener('click', () => {
+      applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+    });
+
+    // --- BLE Write ---
+    async function sendBLE(cmd) {
+      if (!state.connected || !state.rxChar) return;
+      const bytes = enc.encode(cmd + '\n');
+      try { await state.rxChar.writeValueWithoutResponse(bytes); }
+      catch { try { await state.rxChar.writeValue(bytes); } catch {} }
+    }
+
+    // --- BLE Connect / Disconnect ---
+    const bleBtn = document.getElementById('bleBtn');
+    const connChip = document.getElementById('connChip');
+    const connText = document.getElementById('connText');
+    const simDrawer = document.getElementById('simDrawer');
+
+    bleBtn.addEventListener('click', async () => {
+      if (state.connected && state.device) {
+        state.device.gatt.disconnect();
+        return;
+      }
+      if (!navigator.bluetooth) {
+        alert('Web Bluetooth requires Google Chrome or Microsoft Edge.');
+        return;
+      }
+      try {
+        const device = await navigator.bluetooth.requestDevice({
+          filters: [{ services: [NUS_SERVICE] }],
+          optionalServices: [NUS_SERVICE]
+        });
+        state.device = device;
+        device.addEventListener('gattserverdisconnected', onDisconnect);
+
+        const server = await device.gatt.connect();
+        const service = await server.getPrimaryService(NUS_SERVICE);
+        state.rxChar = await service.getCharacteristic(NUS_RX_CHAR);
+        const txChar = await service.getCharacteristic(NUS_TX_CHAR);
+
+        await txChar.startNotifications();
+        txChar.addEventListener('characteristicvaluechanged', onNotify);
+
+        state.connected = true;
+        connChip.classList.add('live');
+        connText.textContent = device.name || 'SDY ROVER';
+        bleBtn.textContent = 'Disconnect';
+        bleBtn.classList.replace('btn-primary', 'btn-danger');
+        simDrawer.style.display = 'none';
+
+        sendBLE(`V:${state.speed}`);
+        sendBLE(`A:${state.autoStop ? 1 : 0}`);
+      } catch (e) {
+        console.warn('BLE cancelled:', e);
+      }
+    });
+
+    function onDisconnect() {
+      state.connected = false;
+      state.rxChar = null;
+      connChip.classList.remove('live');
+      connText.textContent = 'SIMULATION';
+      bleBtn.textContent = 'Connect Rover';
+      bleBtn.classList.replace('btn-danger', 'btn-primary');
+      simDrawer.style.display = 'flex';
+    }
+
+    function onNotify(e) {
+      state.rxBuf += dec.decode(e.target.value);
+      const lines = state.rxBuf.split('\n');
+      state.rxBuf = lines.pop();
+      for (const raw of lines) {
+        const line = raw.trim();
+        if (line.startsWith('U:')) {
+          const p = line.slice(2).split(',').map(Number);
+          if (p.length === 3 && p.every(n => !Number.isNaN(n))) {
+            updateSensors(p[0], p[1], p[2]);
+          }
+        }
+      }
+    }
+
+    // --- Drive Control ---
+    const driveNames = { F: 'FORWARD', B: 'REVERSE', L: 'LEFT TURN', R: 'RIGHT TURN', S: 'IDLE' };
+    const drivePill = document.getElementById('drivePill');
+    const statMotion = document.getElementById('statMotion');
+    const alertBanner = document.getElementById('alertBanner');
+
+    function setDrive(cmd) {
+      if (state.autoStop) {
+        if (cmd === 'F' && (state.target.fl < 20 || state.target.fr < 20)) cmd = 'S';
+        if (cmd === 'B' && state.target.bk < 20) cmd = 'S';
+      }
+      if (state.drive === cmd && cmd !== 'S') return;
+      state.drive = cmd;
+
+      document.querySelectorAll('.d-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.cmd === cmd && cmd !== 'S');
+      });
+      drivePill.textContent = driveNames[cmd];
+      statMotion.textContent = driveNames[cmd];
+      sendBLE(cmd);
+    }
+
+    document.querySelectorAll('.d-btn').forEach(btn => {
+      const cmd = btn.dataset.cmd;
+      btn.addEventListener('pointerdown', e => { e.preventDefault(); setDrive(cmd); });
+      if (cmd !== 'S') {
+        btn.addEventListener('pointerup', () => setDrive('S'));
+        btn.addEventListener('pointerleave', () => { if (state.drive === cmd) setDrive('S'); });
+      }
+    });
+
+    // --- PWM Speed Control ---
+    const speedSlider = document.getElementById('speedSlider');
+    const pwmVal = document.getElementById('pwmVal');
+    const speedPct = document.getElementById('speedPct');
+    const speedFill = document.getElementById('speedFill');
+    const statPwm = document.getElementById('statPwm');
+
+    function setSpeed(val) {
+      const v = Math.max(0, Math.min(255, Math.round(val)));
+      state.speed = v;
+      speedSlider.value = v;
+      pwmVal.textContent = v;
+      const pct = Math.round((v / 255) * 100);
+      speedPct.textContent = `${pct}%`;
+      speedFill.style.width = `${pct}%`;
+      statPwm.textContent = `${v} PWM`;
+
+      document.querySelectorAll('[data-speed]').forEach(b => {
+        b.classList.toggle('active', Number(b.dataset.speed) === v);
+      });
+      sendBLE(`V:${v}`);
+    }
+
+    speedSlider.addEventListener('input', e => setSpeed(Number(e.target.value)));
+    document.querySelectorAll('[data-speed]').forEach(b => {
+      b.addEventListener('click', () => setSpeed(Number(b.dataset.speed)));
+    });
+
+    // --- MG996R Servo Control ---
+    const servoSlider = document.getElementById('servoSlider');
+    const servoDeg = document.getElementById('servoDeg');
+    const servoArc = document.getElementById('servoArc');
+    const servoNeedle = document.getElementById('servoNeedle');
+    const bayPill = document.getElementById('bayPill');
+    const statHatch = document.getElementById('statHatch');
+    const ARC = 270.18;
+
+    function setServo(angle) {
+      const a = Math.max(0, Math.min(180, Math.round(angle)));
+      state.servo = a;
+      servoSlider.value = a;
+      servoDeg.textContent = `${a}°`;
+      servoArc.style.strokeDashoffset = ARC - (a / 180) * ARC;
+      servoNeedle.setAttribute('transform', `rotate(${a - 90} 110 108)`);
+
+      const lbl = a <= 15 ? 'LOCKED' : a >= 165 ? 'DROPPED' : 'OPEN';
+      bayPill.textContent = lbl;
+      statHatch.textContent = `${lbl} (${a}°)`;
+
+      document.querySelectorAll('[data-servo]').forEach(b => {
+        b.classList.toggle('active', Number(b.dataset.servo) === a);
+      });
+      sendBLE(`G:${a}`);
+    }
+
+    servoSlider.addEventListener('input', e => setServo(Number(e.target.value)));
+    document.querySelectorAll('[data-servo]').forEach(b => {
+      b.addEventListener('click', () => setServo(Number(b.dataset.servo)));
+    });
+
+    // --- Ultrasonic Sensors & Auto-Stop ---
+    const statMin = document.getElementById('statMin');
+
+    function zone(cm) {
+      if (cm < 20) return { cls: 'danger', text: 'STOP', col: '#e11d48' };
+      if (cm <= 40) return { cls: 'warn', text: 'CAUTION', col: '#d97706' };
+      return { cls: 'safe', text: 'CLEAR', col: '#10b981' };
+    }
+
+    function applyTile(id, cm) {
+      const z = zone(cm);
+      document.getElementById(`tile${id}`).className = `s-tile ${z.cls}`;
+      document.getElementById(`val${id}`).textContent = `${cm} cm`;
+      const st = document.getElementById(`st${id}`);
+      st.textContent = z.text;
+      st.style.color = z.col;
+    }
+
+    function updateSensors(fl, fr, bk) {
+      state.target = { fl, fr, bk };
+      applyTile('FL', fl);
+      applyTile('FR', fr);
+      applyTile('BK', bk);
+
+      const minVal = Math.min(fl, fr, bk);
+      statMin.textContent = `${minVal} cm`;
+      statMin.style.color = zone(minVal).col;
+
+      const frontDanger = (fl < 20 || fr < 20);
+      const backDanger  = (bk < 20);
+      alertBanner.classList.toggle('show', state.autoStop && (frontDanger || backDanger));
+
+      if (state.autoStop) {
+        if (state.drive === 'F' && frontDanger) setDrive('S');
+        if (state.drive === 'B' && backDanger)  setDrive('S');
+      }
+    }
+
+    document.getElementById('autoStopToggle').addEventListener('change', e => {
+      state.autoStop = e.target.checked;
+      sendBLE(`A:${state.autoStop ? 1 : 0}`);
+      updateSensors(state.target.fl, state.target.fr, state.target.bk);
+    });
+
+    ['FL', 'FR', 'BK'].forEach(k => {
+      const sl = document.getElementById(`sim${k}`);
+      sl.addEventListener('input', () => {
+        document.getElementById(`lbl${k}`).textContent = `${sl.value}cm`;
+        updateSensors(
+          Number(document.getElementById('simFL').value),
+          Number(document.getElementById('simFR').value),
+          Number(document.getElementById('simBK').value)
+        );
+      });
+    });
+
+    // --- Keyboard Controls ---
+    const held = new Set();
+    const keyMap = {
+      KeyW: 'F', ArrowUp: 'F',
+      KeyS: 'B', ArrowDown: 'B',
+      KeyA: 'L', ArrowLeft: 'L',
+      KeyD: 'R', ArrowRight: 'R'
+    };
+
+    window.addEventListener('keydown', e => {
+      if (e.repeat && keyMap[e.code]) return;
+      if (keyMap[e.code]) {
+        e.preventDefault();
+        held.add(e.code);
+        setDrive(keyMap[e.code]);
+      } else if (e.code === 'Space') {
+        e.preventDefault();
+        held.clear();
+        setDrive('S');
+      } else if (e.code === 'BracketRight' || e.code === 'Equal') {
+        setSpeed(state.speed + 15);
+      } else if (e.code === 'BracketLeft' || e.code === 'Minus') {
+        setSpeed(state.speed - 15);
+      } else if (e.code === 'KeyE') {
+        setServo(state.servo + 15);
+      } else if (e.code === 'KeyQ') {
+        setServo(state.servo - 15);
+      }
+    });
+
+    window.addEventListener('keyup', e => {
+      if (keyMap[e.code]) {
+        held.delete(e.code);
+        if (held.size === 0) setDrive('S');
+        else setDrive(keyMap[Array.from(held).pop()]);
+      }
+    });
+
+    // --- Smooth 60FPS Theme-Aware Canvas Radar ---
+    const canvas = document.getElementById('radarCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function drawCone(ox, oy, a1, a2, cm, label, maxR, isLight) {
+      const r = 34 + (Math.min(cm, 150) / 150) * (maxR - 34);
+      const z = zone(cm);
+
+      const grad = ctx.createRadialGradient(ox, oy, 6, ox, oy, r);
+      grad.addColorStop(0, z.col + (isLight ? '10' : '08'));
+      grad.addColorStop(1, z.col + (isLight ? '38' : '44'));
+
+      ctx.beginPath();
+      ctx.moveTo(ox, oy);
+      ctx.arc(ox, oy, r, a1, a2);
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(ox, oy, r, a1, a2);
+      ctx.strokeStyle = z.col;
+      ctx.lineWidth = 2.5;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      const mid = (a1 + a2) / 2;
+      const lr = Math.min(r + 17, maxR + 8);
+      ctx.fillStyle = isLight ? '#0f172a' : '#f8fafc';
+      ctx.font = '700 10.5px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`${label} ${Math.round(cm)}cm`, ox + Math.cos(mid) * lr, oy + Math.sin(mid) * lr);
+    }
+
+    function renderRadar() {
+      const isLight = state.theme === 'light';
+
+      state.smooth.fl += (state.target.fl - state.smooth.fl) * 0.16;
+      state.smooth.fr += (state.target.fr - state.smooth.fr) * 0.16;
+      state.smooth.bk += (state.target.bk - state.smooth.bk) * 0.16;
+
+      const step = (state.speed / 255) * 1.6;
+      if (state.drive === 'F') state.treadOffset = (state.treadOffset - step + 8) % 8;
+      else if (state.drive === 'B') state.treadOffset = (state.treadOffset + step) % 8;
+
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      const cx = w / 2;
+      const cy = h / 2;
+      const maxR = Math.min(cx, cy) * 0.84;
+
+      ctx.clearRect(0, 0, w, h);
+
+      // Concentric range rings
+      [0.34, 0.67, 1].forEach((f, idx) => {
+        ctx.beginPath();
+        ctx.setLineDash(idx === 0 ? [4, 4] : []);
+        ctx.strokeStyle = idx === 0
+          ? 'rgba(225, 29, 72, 0.42)'
+          : (isLight ? 'rgba(15, 23, 42, 0.12)' : 'rgba(255, 255, 255, 0.08)');
+        ctx.lineWidth = 1;
+        ctx.arc(cx, cy, maxR * f, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+      ctx.setLineDash([]);
+
+      // Sweep beam
+      state.sweep = (state.sweep + 0.018) % (Math.PI * 2);
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, maxR, state.sweep, state.sweep + 0.28);
+      ctx.closePath();
+      ctx.fillStyle = isLight ? 'rgba(2, 132, 199, 0.07)' : 'rgba(56, 189, 248, 0.05)';
+      ctx.fill();
+
+      // 2 Front Cones + 1 Back Cone
+      drawCone(cx - 14, cy - 35, -Math.PI * 0.78, -Math.PI * 0.52, state.smooth.fl, 'FL', maxR * 0.78, isLight);
+      drawCone(cx + 14, cy - 35, -Math.PI * 0.48, -Math.PI * 0.22, state.smooth.fr, 'FR', maxR * 0.78, isLight);
+      drawCone(cx, cy + 35, Math.PI * 0.34, Math.PI * 0.66, state.smooth.bk, 'BK', maxR * 0.78, isLight);
+
+      // 4WD Chassis
+      ctx.fillStyle = isLight ? '#ffffff' : '#141925';
+      ctx.strokeStyle = isLight ? '#0284c7' : '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(cx - 26, cy - 36, 52, 72, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      // 4 Wheels with animated tread lines
+      [[-34, -28], [26, -28], [-34, 8], [26, 8]].forEach(([dx, dy]) => {
+        ctx.fillStyle = isLight ? '#475569' : '#273043';
+        ctx.beginPath();
+        ctx.roundRect(cx + dx, cy + dy, 8, 20, 3);
+        ctx.fill();
+
+        ctx.strokeStyle = isLight ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.22)';
+        ctx.lineWidth = 1;
+        for (let ty = state.treadOffset % 5; ty < 18; ty += 5) {
+          ctx.beginPath();
+          ctx.moveTo(cx + dx + 1, cy + dy + ty);
+          ctx.lineTo(cx + dx + 7, cy + dy + ty);
+          ctx.stroke();
+        }
+      });
+
+      // Sensor Nodes (2 Front, 1 Back)
+      ctx.fillStyle = isLight ? '#0284c7' : '#38bdf8';
+      ctx.beginPath(); ctx.arc(cx - 14, cy - 36, 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx + 14, cy - 36, 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx, cy + 36, 3.5, 0, Math.PI * 2); ctx.fill();
+
+      // Front Direction Arrow
+      ctx.fillStyle = isLight ? '#0284c7' : '#38bdf8';
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 26);
+      ctx.lineTo(cx - 6, cy - 16);
+      ctx.lineTo(cx + 6, cy - 16);
+      ctx.closePath();
+      ctx.fill();
+
+      // Payload Bay
+      ctx.fillStyle = state.servo > 15
+        ? 'rgba(14, 165, 233, 0.2)'
+        : (isLight ? '#f1f5f9' : '#0c1018');
+      ctx.strokeStyle = state.servo > 15
+        ? (isLight ? '#0284c7' : '#38bdf8')
+        : (isLight ? 'rgba(15,23,42,0.18)' : 'rgba(255,255,255,0.14)');
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(cx - 16, cy - 6, 32, 32, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = isLight ? '#0f172a' : '#e2e8f0';
+      ctx.font = '700 9.5px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('SDY', cx, cy + 10);
+
+      requestAnimationFrame(renderRadar);
+    }
+
+    // --- Modal ---
+    const modal = document.getElementById('protoModal');
+    document.getElementById('protoBtn').addEventListener('click', () => modal.classList.add('open'));
+    document.getElementById('closeModal').addEventListener('click', () => modal.classList.remove('open'));
+    modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('open'); });
+
+    // --- Init ---
+    applyTheme(state.theme);
+    setSpeed(175);
+    setServo(0);
+    updateSensors(72, 78, 64);
+    requestAnimationFrame(renderRadar);
+  </script>
+</body>
+</html>
